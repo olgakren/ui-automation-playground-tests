@@ -34,6 +34,14 @@ Playwright + TypeScript UI tests for https://olgakren.github.io/ui-automation-pl
 8. One test file per page. When it grows past about 300 lines, split it by the scenario groups of the test plan into `tests/<page>/<group>.spec.ts`. Never split one group between files.
 9. Everything in the repository is in English.
 
+## Test conventions
+
+- A test file starts with `// spec: specs/<page>.md` and has one `test.describe` named after the plan's group. Test titles are the scenario titles without numbers.
+- A data-driven scenario is one loop over a table that creates one test per row, with the form or row name in the title.
+- `toHaveText` with a string normalizes whitespace. When spaces or line breaks matter, use a regular expression; for text as the user sees it, add `{ useInnerText: true }`.
+- Comments only where the code does not explain itself. Do not repeat the plan's steps as comments.
+- Every new test is proved able to fail: change an expected value, see it fail on that assertion, restore it.
+
 ## Agent rules
 
 1. Learn the site only through the browser. Never open its GitHub repository (code, tests, `docs/exercises.md`), and never follow the "Exercises" link in the site's header: it leads to solutions.
@@ -49,7 +57,7 @@ One page = one branch (`feat/<page>`) = one pull request, in a new session.
 
 1. Planner writes `specs/<page>.md`. **Stop: the owner approves the plan.**
 2. The main session opens the page with the `playwright-test` MCP server (`planner_setup_page` first) and writes the Page Object and the fixture. **Stop: the owner approves them.**
-3. Generator writes one draft per scenario into `tests/drafts/<page>/`.
+3. Generator writes one draft per scenario into `tests/drafts/<page>/`. It is called once per scenario, one at a time. Notes about each draft (raw locators, broken rules, missing checks) go to `tests/drafts/<page>/NOTES.md` right after the draft is written.
 4. The main session merges the drafts into the page's test file (code rule 8) and deletes them.
 5. `npm run check` passes, and the page's tests pass three times in a row: `npx playwright test <page> --repeat-each=3`.
 6. **Stop: the owner reviews the code.** Commit, push and open a pull request only after that.

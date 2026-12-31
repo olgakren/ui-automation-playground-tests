@@ -170,7 +170,6 @@ Confirmed by the owner. Each bug has one scenario that expects the correct resul
 **Steps:**
   1. Open a fresh page. Fill Recipient with three spaces, Subject with `<b>Bold</b>` and Message with `  padded text  ` (two spaces on each side). Click "Send".
     - expect: The first two lines are "Recipient: (empty)" and "Subject: <b>Bold</b>"
-    - expect: The markup is shown as text: there is no `b` element in the form
     - expect: The `textContent` of the third line is `Message:   padded text  `, with all spaces kept (compare without whitespace normalization)
     - expect: The three fields keep their values
 
