@@ -1,0 +1,54 @@
+# UI Automation Playground Tests
+
+Playwright + TypeScript UI tests for https://olgakren.github.io/ui-automation-playground/, built page by page with Playwright Test Agents. The owner approves every test plan, every Page Object and all test code.
+
+## Commands
+
+| Command                         | What it does                           |
+| ------------------------------- | -------------------------------------- |
+| `npm test`                      | All tests, against the live site       |
+| `npm run test:ui`               | Playwright UI Mode                     |
+| `npm run check`                 | ESLint, TypeScript and Prettier check  |
+| `npm run format`                | Prettier, writes changes               |
+| `PLAYGROUND_URL=<url> npm test` | Tests against another copy of the site |
+
+## Structure
+
+- `specs/<page>.md`: test plan of a page
+- `src/pages/<Page>Page.ts`: Page Object
+- `src/components/`: parts shared by pages (header, sidebar)
+- `src/fixtures/index.ts`: `test` with all fixtures, and `expect`
+- `tests/seed.spec.ts`: starting point for the agents
+- `tests/<page>.spec.ts`: tests of a page
+- `tests/drafts/<page>/`: generator output, deleted before the commit
+
+## Code rules
+
+1. A Page Object has `readonly` locators, an `open()` method and user actions. It has no `expect`: assertions belong in tests.
+2. Each page has a fixture that creates its Page Object and opens the page. A test that must prepare something before the page opens (clock, localStorage, URL) uses a fixture without navigation and calls `open()` itself.
+3. Tests import `test` and `expect` only from `src/fixtures`.
+4. Locate by role, label, placeholder or visible text. CSS or XPath only when nothing else works, with a comment that says why.
+5. No `waitForTimeout` and no `networkidle`. Wait for something that happens on the page, or control time with `page.clock`.
+6. Tests are independent: they pass in any order and in parallel.
+7. Paths have no leading slash: `page.goto('forms/layouts')`. A leading slash drops `/ui-automation-playground/`.
+8. One test file per page. When it grows past about 300 lines, split it by the scenario groups of the test plan into `tests/<page>/<group>.spec.ts`. Never split one group between files.
+9. Everything in the repository is in English.
+
+## Agent rules
+
+1. Learn the site only through the browser. Never open its GitHub repository (code, tests, `docs/exercises.md`), and never follow the "Exercises" link in the site's header: it leads to solutions.
+2. Never edit `.claude/agents/`: `init-agents` overwrites it. Project rules live in this file.
+3. The generator uses the existing Page Objects and fixtures. If a locator or an action is missing, it reports that instead of writing a raw locator in the test.
+4. The healer runs only when the owner asks for it. It never changes an expected result, removes an assertion or adds `test.fixme()` without listing it, with the reason, in its report.
+5. When the site does not behave as the approved plan says, that may be a bug in the site. Report it, do not adjust the test to it.
+
+## Workflow
+
+One page = one branch (`feat/<page>`) = one pull request, in a new session.
+
+1. Planner writes `specs/<page>.md`. **Stop: the owner approves the plan.**
+2. The main session opens the page with the `playwright-test` MCP server (`planner_setup_page` first) and writes the Page Object and the fixture. **Stop: the owner approves them.**
+3. Generator writes one draft per scenario into `tests/drafts/<page>/`.
+4. The main session merges the drafts into the page's test file (code rule 8) and deletes them.
+5. `npm run check` passes, and the page's tests pass three times in a row: `npx playwright test <page> --repeat-each=3`.
+6. **Stop: the owner reviews the code.** Commit, push and open a pull request only after that.
