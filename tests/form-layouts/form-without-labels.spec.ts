@@ -53,11 +53,8 @@ test.describe('Form without labels', () => {
 
     await expect(form.resultLines.nth(0)).toHaveText('Recipient: (empty)');
     await expect(form.resultLines.nth(1)).toHaveText('Subject: <b>Bold</b>');
-    // toHaveText with a string would normalize the spaces.
-    await expect(form.resultLines.nth(2)).toHaveJSProperty(
-      'textContent',
-      'Message:   padded text  ',
-    );
+    // A string would normalize the spaces, a regular expression does not.
+    await expect(form.resultLines.nth(2)).toHaveText(/^Message: {3}padded text {2}$/);
     await expect(form.recipient).toHaveValue('   ');
     await expect(form.subject).toHaveValue('<b>Bold</b>');
     await expect(form.message).toHaveValue('  padded text  ');

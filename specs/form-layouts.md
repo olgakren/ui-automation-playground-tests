@@ -22,10 +22,9 @@ Field and button names repeat between forms, so scope every locator to its form 
 ## Conventions used in the scenarios
 
 - **Fresh page:** a new load of `forms/layouts`. Every scenario starts from one.
-- **Data-driven scenario:** a scenario with a table. Each table row is a separate test that starts from a fresh page.
+- **Data-driven scenario:** a scenario with a table of values for one form. Each table row is a separate test that starts from a fresh page.
 - **Result:** the element with role `status` inside the submitted form. It has the title "Form submitted" and one list item per field. It does not exist before the first submit.
 - **Result lines:** quoted as the text of the list items, in order.
-- **Default lines:** the lines a form shows when it is submitted untouched, listed in scenario 7.2. "Other lines: default" means that every line not named has its value from there.
 - **Toggle:** the button "Toggle password visibility".
 
 ## Validation
@@ -34,7 +33,7 @@ The forms do not validate input, and the page says so in its intro. Every form h
 
 ## Known bugs
 
-Confirmed by the owner. Each bug has one scenario that expects the correct result, so it fails until the site is fixed.
+Confirmed by the owner. Each bug has one scenario in every form where it occurs. The scenario expects the correct result, so it fails until the site is fixed.
 
 ### BUG-01: wrong plural for a one-character password
 
@@ -42,7 +41,7 @@ Confirmed by the owner. Each bug has one scenario that expects the correct resul
 - **Steps:** type `a` in Password and press the form's submit button.
 - **Actual:** "Password: (hidden, 1 characters)"
 - **Correct:** "Password: (hidden, 1 character)"
-- **Scenario:** 10.5
+- **Scenarios:** 2.15, 4.14, 6.13
 
 ### BUG-02: a password of spaces only is counted
 
@@ -50,7 +49,7 @@ Confirmed by the owner. Each bug has one scenario that expects the correct resul
 - **Steps:** type three spaces in Password and press the form's submit button.
 - **Actual:** "Password: (hidden, 3 characters)"
 - **Correct:** "Password: (empty)", as in the other fields
-- **Scenario:** 10.6
+- **Scenarios:** 2.16, 4.15, 6.14
 
 ### BUG-03: line breaks in Message are not visible in the result
 
@@ -86,6 +85,92 @@ Confirmed by the owner. Each bug has one scenario that expects the correct resul
     - expect: Result lines: "Full name: (empty)", "Email: test.user@example.com", "Remember me: No"
     - expect: Full name still holds three spaces
     - expect: Email holds `test.user@example.com`
+
+#### 1.3. An empty form is submitted and only this form shows a result
+
+**File:** `tests/form-layouts/inline-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click "Submit" without filling anything.
+    - expect: Result lines: "Full name: (empty)", "Email: (empty)", "Remember me: No"
+    - expect: The other five forms show no result
+    - expect: Focus stays on "Submit"
+    - expect: No field of the form has `aria-invalid="true"`
+
+#### 1.4. A malformed email is accepted
+
+**File:** `tests/form-layouts/inline-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Email with `not-an-email` and click "Submit".
+    - expect: Result lines: "Full name: (empty)", "Email: not-an-email", "Remember me: No"
+    - expect: Email is not focused and does not have `aria-invalid="true"`
+
+#### 1.5. Enter submits only this form (data-driven)
+
+**File:** `tests/form-layouts/inline-form.spec.ts`
+
+| Control | Action before Enter | Result lines |
+| --- | --- | --- |
+| Full name | fill `Test User` | "Full name: Test User", "Email: (empty)", "Remember me: No" |
+| checkbox "Remember me" | click | "Full name: (empty)", "Email: (empty)", "Remember me: Yes" |
+
+**Steps:**
+  1. Open a fresh page. Do the action from the table on the control, then press Enter.
+    - expect: The result has the lines from the table
+    - expect: It is the only result on the page
+    - expect: Focus stays on the control; the clicked checkbox stays checked
+    - expect: The URL is unchanged
+
+#### 1.6. A shown result changes only after the next submit
+
+**File:** `tests/form-layouts/inline-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Full name with `First User` and click "Submit".
+    - expect: Result lines: "Full name: First User", "Email: (empty)", "Remember me: No"
+  2. Fill Full name with `Second User` and click the checkbox "Remember me". Do not submit.
+    - expect: The result is the same as after step 1
+  3. Click "Submit".
+    - expect: Result lines: "Full name: Second User", "Email: (empty)", "Remember me: Yes"
+  4. Click "Submit" again.
+    - expect: The lines are the same and the form still has exactly one result
+
+#### 1.7. Tab and Shift+Tab follow the visual order
+
+**File:** `tests/form-layouts/inline-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click Full name, then press Tab until "Submit" is focused.
+    - expect: Focus moves in this order, one control per press: Full name, Email, checkbox "Remember me", "Submit"
+  2. Press Tab once more.
+    - expect: Focus goes to Email of "Using the Grid"
+  3. Open a fresh page. Focus "Submit" without clicking it (`locator.focus()`), then press Shift+Tab until Full name is focused.
+    - expect: Focus moves in the reverse order, one control per press
+
+#### 1.8. The form can be filled and submitted with the keyboard only
+
+**File:** `tests/form-layouts/inline-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click Full name, then type the values and press the keys: `Test User`, Tab, `test.user@example.com`, Tab, Space, Tab.
+    - expect: Focus is on "Submit" and no result is shown
+  2. Press Space.
+    - expect: Result lines: "Full name: Test User", "Email: test.user@example.com", "Remember me: Yes"
+    - expect: Focus stays on "Submit"
+
+#### 1.9. The checkbox is unchecked at the start and is switched by its label and by Space
+
+**File:** `tests/form-layouts/inline-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page.
+    - expect: The checkbox "Remember me" is unchecked
+  2. Click the label text "Remember me" twice.
+    - expect: The checkbox is checked after the first click and unchecked after the second
+  3. Focus the checkbox and press Space twice.
+    - expect: The checkbox is checked after the first press and unchecked after the second
+    - expect: No result is shown
 
 ### 2. Using the Grid
 
@@ -138,6 +223,147 @@ Confirmed by the owner. Each bug has one scenario that expects the correct resul
   1. Open a fresh page. Click the text "Express".
     - expect: "Express" is selected and "Standard" is not
 
+#### 2.5. An empty form is submitted and only this form shows a result
+
+**File:** `tests/form-layouts/using-the-grid.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click "Sign in" without filling anything.
+    - expect: Result lines: "Email: (empty)", "Password: (empty)", "Delivery speed: Standard"
+    - expect: The other five forms show no result
+    - expect: Focus stays on "Sign in"
+    - expect: No field of the form has `aria-invalid="true"`
+
+#### 2.6. A malformed email is accepted
+
+**File:** `tests/form-layouts/using-the-grid.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Email with `not-an-email` and click "Sign in".
+    - expect: Result lines: "Email: not-an-email", "Password: (empty)", "Delivery speed: Standard"
+    - expect: Email is not focused and does not have `aria-invalid="true"`
+
+#### 2.7. Enter submits only this form (data-driven)
+
+**File:** `tests/form-layouts/using-the-grid.spec.ts`
+
+| Control | Action before Enter | Result lines |
+| --- | --- | --- |
+| Password | fill `Secret123!` | "Email: (empty)", "Password: (hidden, 10 characters)", "Delivery speed: Standard" |
+| radio "Express" | click | "Email: (empty)", "Password: (empty)", "Delivery speed: Express" |
+
+**Steps:**
+  1. Open a fresh page. Do the action from the table on the control, then press Enter.
+    - expect: The result has the lines from the table
+    - expect: It is the only result on the page
+    - expect: Focus stays on the control; the clicked radio stays selected
+    - expect: The URL is unchanged
+
+#### 2.8. A shown result changes only after the next submit
+
+**File:** `tests/form-layouts/using-the-grid.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Email with `first@example.com` and click "Sign in".
+    - expect: Result lines: "Email: first@example.com", "Password: (empty)", "Delivery speed: Standard"
+  2. Fill Email with `second@example.com` and click the radio "Express". Do not submit.
+    - expect: The result is the same as after step 1
+  3. Click "Sign in".
+    - expect: Result lines: "Email: second@example.com", "Password: (empty)", "Delivery speed: Express"
+  4. Click "Sign in" again.
+    - expect: The lines are the same and the form still has exactly one result
+
+#### 2.9. Tab and Shift+Tab follow the visual order
+
+**File:** `tests/form-layouts/using-the-grid.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click Email, then press Tab until "Sign in" is focused.
+    - expect: Focus moves in this order, one control per press: Email, Password, toggle, radio "Standard", "Sign in" (the radio group is one tab stop)
+  2. Press Tab once more.
+    - expect: Focus goes to Recipient of "Form without labels"
+  3. Open a fresh page. Focus "Sign in" without clicking it (`locator.focus()`), then press Shift+Tab until Email is focused.
+    - expect: Focus moves in the reverse order, one control per press
+
+#### 2.10. The form can be filled and submitted with the keyboard only
+
+**File:** `tests/form-layouts/using-the-grid.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click Email, then type the values and press the keys: `test.user@example.com`, Tab, `Secret123!`, Tab, Tab, ArrowRight, Tab.
+    - expect: Focus is on "Sign in" and no result is shown
+  2. Press Space.
+    - expect: Result lines: "Email: test.user@example.com", "Password: (hidden, 10 characters)", "Delivery speed: Express"
+    - expect: Focus stays on "Sign in"
+
+#### 2.11. Clicking a visible label focuses its field
+
+**File:** `tests/form-layouts/using-the-grid.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click each label text (exact match) in turn: "Email", "Password".
+    - expect: After each click, the field with that label is focused
+
+#### 2.12. A password is hidden at first and can be shown and hidden again
+
+**File:** `tests/form-layouts/using-the-grid.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Password with `Secret123!`.
+    - expect: The field has `type="password"` and the toggle has `aria-pressed="false"`
+  2. Click the toggle.
+    - expect: The field has `type="text"`, the toggle has `aria-pressed="true"`, the value is still `Secret123!`
+  3. Click the toggle again.
+    - expect: The field has `type="password"`, the toggle has `aria-pressed="false"`, the value is still `Secret123!`
+
+#### 2.13. The password toggle works from the keyboard and does not submit the form
+
+**File:** `tests/form-layouts/using-the-grid.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click Password, type `Secret123!`, press Tab.
+    - expect: The toggle is focused
+  2. Press Space twice, then Enter twice.
+    - expect: Each press switches the field: `type` is "text", "password", "text", "password", and `aria-pressed` is "true", "false", "true", "false"
+    - expect: After each press the value is still `Secret123!`, focus is on the toggle and no result is shown
+
+#### 2.14. The result never contains the password itself (data-driven)
+
+**File:** `tests/form-layouts/using-the-grid.spec.ts`
+
+| Password when submitted | `type` after the submit |
+| --- | --- |
+| hidden | `password` |
+| shown with the toggle | `text` |
+
+**Steps:**
+  1. Open a fresh page. Fill Password with `Secret123!`. In the "shown" row click the toggle. Click "Sign in".
+    - expect: Result lines: "Email: (empty)", "Password: (hidden, 10 characters)", "Delivery speed: Standard"
+    - expect: The result does not contain `Secret123!`
+    - expect: Password has the `type` from the table
+  2. Only in the "shown" row: click the toggle again.
+    - expect: Password has `type="password"` and the result is unchanged
+
+#### 2.15. A one-character password is described in the singular
+
+**Known bug: BUG-01**
+
+**File:** `tests/form-layouts/using-the-grid.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Password with `a` and click "Sign in".
+    - expect: The password line is "Password: (hidden, 1 character)"
+
+#### 2.16. A password of spaces only is shown as empty
+
+**Known bug: BUG-02**
+
+**File:** `tests/form-layouts/using-the-grid.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Password with three spaces and click "Sign in".
+    - expect: The password line is "Password: (empty)"
+
 ### 3. Form without labels
 
 **Seed:** `tests/seed.spec.ts`
@@ -183,6 +409,65 @@ Confirmed by the owner. Each bug has one scenario that expects the correct resul
   1. Open a fresh page. Click Message, type `Line one`, press Enter, type `Line two`. Click "Send".
     - expect: The `innerText` of the Message line has a line break between "Line one" and "Line two" (compare without whitespace normalization)
 
+#### 3.5. An empty form is submitted and only this form shows a result
+
+**File:** `tests/form-layouts/form-without-labels.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click "Send" without filling anything.
+    - expect: Result lines: "Recipient: (empty)", "Subject: (empty)", "Message: (empty)"
+    - expect: The other five forms show no result
+    - expect: Focus stays on "Send"
+    - expect: No field of the form has `aria-invalid="true"`
+
+#### 3.6. Enter in Recipient submits only this form
+
+**File:** `tests/form-layouts/form-without-labels.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Recipient with `Test Recipient`, then press Enter.
+    - expect: Result lines: "Recipient: Test Recipient", "Subject: (empty)", "Message: (empty)"
+    - expect: It is the only result on the page
+    - expect: Focus stays on Recipient
+    - expect: The URL is unchanged
+
+#### 3.7. A shown result changes only after the next submit
+
+**File:** `tests/form-layouts/form-without-labels.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Message with `First message` and click "Send".
+    - expect: Result lines: "Recipient: (empty)", "Subject: (empty)", "Message: First message"
+  2. Fill Message with `Second message`. Do not submit.
+    - expect: The result is the same as after step 1
+  3. Click "Send".
+    - expect: Result lines: "Recipient: (empty)", "Subject: (empty)", "Message: Second message"
+  4. Click "Send" again.
+    - expect: The lines are the same and the form still has exactly one result
+
+#### 3.8. Tab and Shift+Tab follow the visual order
+
+**File:** `tests/form-layouts/form-without-labels.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click Recipient, then press Tab until "Send" is focused.
+    - expect: Focus moves in this order, one control per press: Recipient, Subject, Message, "Send"
+  2. Press Tab once more.
+    - expect: Focus goes to Email of "Basic form"
+  3. Open a fresh page. Focus "Send" without clicking it (`locator.focus()`), then press Shift+Tab until Recipient is focused.
+    - expect: Focus moves in the reverse order, one control per press
+
+#### 3.9. The form can be filled and submitted with the keyboard only
+
+**File:** `tests/form-layouts/form-without-labels.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click Recipient, then type the values and press the keys: `Test Recipient`, Tab, `Test Subject`, Tab, `Hello from a test.`, Tab.
+    - expect: Focus is on "Send" and no result is shown
+  2. Press Enter.
+    - expect: Result lines: "Recipient: Test Recipient", "Subject: Test Subject", "Message: Hello from a test."
+    - expect: Focus stays on "Send"
+
 ### 4. Basic form
 
 **Seed:** `tests/seed.spec.ts`
@@ -205,6 +490,155 @@ Confirmed by the owner. Each bug has one scenario that expects the correct resul
   1. Open a fresh page and check Email.
     - expect: Its accessible description is "We will never share your email."
 
+#### 4.3. An empty form is submitted and only this form shows a result
+
+**File:** `tests/form-layouts/basic-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click "Submit" without filling anything.
+    - expect: Result lines: "Email: (empty)", "Password: (empty)", "Subscribe to newsletter: No"
+    - expect: The other five forms show no result
+    - expect: Focus stays on "Submit"
+    - expect: No field of the form has `aria-invalid="true"`
+
+#### 4.4. A malformed email is accepted
+
+**File:** `tests/form-layouts/basic-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Email with `not-an-email` and click "Submit".
+    - expect: Result lines: "Email: not-an-email", "Password: (empty)", "Subscribe to newsletter: No"
+    - expect: Email is not focused and does not have `aria-invalid="true"`
+
+#### 4.5. Enter in Email submits only this form
+
+**File:** `tests/form-layouts/basic-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Email with `test.user@example.com`, then press Enter.
+    - expect: Result lines: "Email: test.user@example.com", "Password: (empty)", "Subscribe to newsletter: No"
+    - expect: It is the only result on the page
+    - expect: Focus stays on Email
+    - expect: The URL is unchanged
+
+#### 4.6. A shown result changes only after the next submit
+
+**File:** `tests/form-layouts/basic-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Email with `first@example.com` and click "Submit".
+    - expect: Result lines: "Email: first@example.com", "Password: (empty)", "Subscribe to newsletter: No"
+  2. Fill Email with `second@example.com` and click the checkbox "Subscribe to newsletter". Do not submit.
+    - expect: The result is the same as after step 1
+  3. Click "Submit".
+    - expect: Result lines: "Email: second@example.com", "Password: (empty)", "Subscribe to newsletter: Yes"
+  4. Click "Submit" again.
+    - expect: The lines are the same and the form still has exactly one result
+
+#### 4.7. Tab and Shift+Tab follow the visual order
+
+**File:** `tests/form-layouts/basic-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click Email, then press Tab until "Submit" is focused.
+    - expect: Focus moves in this order, one control per press: Email, Password, toggle, checkbox "Subscribe to newsletter", "Submit"
+  2. Press Tab once more.
+    - expect: Focus goes to First name of "Block form"
+  3. Open a fresh page. Focus "Submit" without clicking it (`locator.focus()`), then press Shift+Tab until Email is focused.
+    - expect: Focus moves in the reverse order, one control per press
+
+#### 4.8. The form can be filled and submitted with the keyboard only
+
+**File:** `tests/form-layouts/basic-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click Email, then type the values and press the keys: `test.user@example.com`, Tab, `Secret123!`, Tab, Tab, Space, Tab.
+    - expect: Focus is on "Submit" and no result is shown
+  2. Press Enter.
+    - expect: Result lines: "Email: test.user@example.com", "Password: (hidden, 10 characters)", "Subscribe to newsletter: Yes"
+    - expect: Focus stays on "Submit"
+
+#### 4.9. Clicking a visible label focuses its field
+
+**File:** `tests/form-layouts/basic-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click each label text (exact match) in turn: "Email", "Password".
+    - expect: After each click, the field with that label is focused
+
+#### 4.10. The checkbox is unchecked at the start and is switched by its label and by Space
+
+**File:** `tests/form-layouts/basic-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page.
+    - expect: The checkbox "Subscribe to newsletter" is unchecked
+  2. Click the label text "Subscribe to newsletter" twice.
+    - expect: The checkbox is checked after the first click and unchecked after the second
+  3. Focus the checkbox and press Space twice.
+    - expect: The checkbox is checked after the first press and unchecked after the second
+    - expect: No result is shown
+
+#### 4.11. A password is hidden at first and can be shown and hidden again
+
+**File:** `tests/form-layouts/basic-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Password with `Secret123!`.
+    - expect: The field has `type="password"` and the toggle has `aria-pressed="false"`
+  2. Click the toggle.
+    - expect: The field has `type="text"`, the toggle has `aria-pressed="true"`, the value is still `Secret123!`
+  3. Click the toggle again.
+    - expect: The field has `type="password"`, the toggle has `aria-pressed="false"`, the value is still `Secret123!`
+
+#### 4.12. The password toggle works from the keyboard and does not submit the form
+
+**File:** `tests/form-layouts/basic-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click Password, type `Secret123!`, press Tab.
+    - expect: The toggle is focused
+  2. Press Space twice, then Enter twice.
+    - expect: Each press switches the field: `type` is "text", "password", "text", "password", and `aria-pressed` is "true", "false", "true", "false"
+    - expect: After each press the value is still `Secret123!`, focus is on the toggle and no result is shown
+
+#### 4.13. The result never contains the password itself (data-driven)
+
+**File:** `tests/form-layouts/basic-form.spec.ts`
+
+| Password when submitted | `type` after the submit |
+| --- | --- |
+| hidden | `password` |
+| shown with the toggle | `text` |
+
+**Steps:**
+  1. Open a fresh page. Fill Password with `Secret123!`. In the "shown" row click the toggle. Click "Submit".
+    - expect: Result lines: "Email: (empty)", "Password: (hidden, 10 characters)", "Subscribe to newsletter: No"
+    - expect: The result does not contain `Secret123!`
+    - expect: Password has the `type` from the table
+  2. Only in the "shown" row: click the toggle again.
+    - expect: Password has `type="password"` and the result is unchanged
+
+#### 4.14. A one-character password is described in the singular
+
+**Known bug: BUG-01**
+
+**File:** `tests/form-layouts/basic-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Password with `a` and click "Submit".
+    - expect: The password line is "Password: (hidden, 1 character)"
+
+#### 4.15. A password of spaces only is shown as empty
+
+**Known bug: BUG-02**
+
+**File:** `tests/form-layouts/basic-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Password with three spaces and click "Submit".
+    - expect: The password line is "Password: (empty)"
+
 ### 5. Block form
 
 **Seed:** `tests/seed.spec.ts`
@@ -218,6 +652,88 @@ Confirmed by the owner. Each bug has one scenario that expects the correct resul
     - expect: The result has the title "Form submitted" and the lines "First name: Test", "Last name: User", "Email: block.user@example.com", "Website: https://example.com"
     - expect: The four fields keep their values
     - expect: The URL is unchanged
+
+#### 5.2. An empty form is submitted and only this form shows a result
+
+**File:** `tests/form-layouts/block-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click "Submit" without filling anything.
+    - expect: Result lines: "First name: (empty)", "Last name: (empty)", "Email: (empty)", "Website: (empty)"
+    - expect: The other five forms show no result
+    - expect: Focus stays on "Submit"
+    - expect: No field of the form has `aria-invalid="true"`
+
+#### 5.3. Malformed values are accepted (data-driven)
+
+**File:** `tests/form-layouts/block-form.spec.ts`
+
+| Field | Value | Result lines |
+| --- | --- | --- |
+| Email | `not-an-email` | "First name: (empty)", "Last name: (empty)", "Email: not-an-email", "Website: (empty)" |
+| Website | `not a url` | "First name: (empty)", "Last name: (empty)", "Email: (empty)", "Website: not a url" |
+| Website | `example.com` | "First name: (empty)", "Last name: (empty)", "Email: (empty)", "Website: example.com" |
+
+**Steps:**
+  1. Open a fresh page. Fill the field with the value and click "Submit".
+    - expect: The result has the lines from the table
+    - expect: The field is not focused and does not have `aria-invalid="true"`
+
+#### 5.4. Enter in Website submits only this form
+
+**File:** `tests/form-layouts/block-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Website with `https://example.com`, then press Enter.
+    - expect: Result lines: "First name: (empty)", "Last name: (empty)", "Email: (empty)", "Website: https://example.com"
+    - expect: It is the only result on the page
+    - expect: Focus stays on Website
+    - expect: The URL is unchanged
+
+#### 5.5. A shown result changes only after the next submit
+
+**File:** `tests/form-layouts/block-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Website with `https://first.example.com` and click "Submit".
+    - expect: Result lines: "First name: (empty)", "Last name: (empty)", "Email: (empty)", "Website: https://first.example.com"
+  2. Fill Website with `https://second.example.com`. Do not submit.
+    - expect: The result is the same as after step 1
+  3. Click "Submit".
+    - expect: Result lines: "First name: (empty)", "Last name: (empty)", "Email: (empty)", "Website: https://second.example.com"
+  4. Click "Submit" again.
+    - expect: The lines are the same and the form still has exactly one result
+
+#### 5.6. Tab and Shift+Tab follow the visual order
+
+**File:** `tests/form-layouts/block-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click First name, then press Tab until "Submit" is focused.
+    - expect: Focus moves in this order, one control per press: First name, Last name, Email, Website, "Submit"
+  2. Press Tab once more.
+    - expect: Focus goes to Email of "Horizontal form"
+  3. Open a fresh page. Focus "Submit" without clicking it (`locator.focus()`), then press Shift+Tab until First name is focused.
+    - expect: Focus moves in the reverse order, one control per press
+
+#### 5.7. The form can be filled and submitted with the keyboard only
+
+**File:** `tests/form-layouts/block-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click First name, then type the values and press the keys: `Test`, Tab, `User`, Tab, `test.user@example.com`, Tab, `https://example.com`, Tab.
+    - expect: Focus is on "Submit" and no result is shown
+  2. Press Space.
+    - expect: Result lines: "First name: Test", "Last name: User", "Email: test.user@example.com", "Website: https://example.com"
+    - expect: Focus stays on "Submit"
+
+#### 5.8. Clicking a visible label focuses its field
+
+**File:** `tests/form-layouts/block-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click each label text (exact match) in turn: "First name", "Last name", "Email", "Website".
+    - expect: After each click, the field with that label is focused
 
 ### 6. Horizontal form
 
@@ -233,13 +749,162 @@ Confirmed by the owner. Each bug has one scenario that expects the correct resul
     - expect: Both text fields keep their values and the checkbox stays checked
     - expect: The URL is unchanged
 
-### 7. Submitting forms
+#### 6.2. An empty form is submitted and only this form shows a result
+
+**File:** `tests/form-layouts/horizontal-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click "Sign in" without filling anything.
+    - expect: Result lines: "Email: (empty)", "Password: (empty)", "Remember me: No"
+    - expect: The other five forms show no result
+    - expect: Focus stays on "Sign in"
+    - expect: No field of the form has `aria-invalid="true"`
+
+#### 6.3. A malformed email is accepted
+
+**File:** `tests/form-layouts/horizontal-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Email with `not-an-email` and click "Sign in".
+    - expect: Result lines: "Email: not-an-email", "Password: (empty)", "Remember me: No"
+    - expect: Email is not focused and does not have `aria-invalid="true"`
+
+#### 6.4. Enter in Email submits only this form
+
+**File:** `tests/form-layouts/horizontal-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Email with `test.user@example.com`, then press Enter.
+    - expect: Result lines: "Email: test.user@example.com", "Password: (empty)", "Remember me: No"
+    - expect: It is the only result on the page
+    - expect: Focus stays on Email
+    - expect: The URL is unchanged
+
+#### 6.5. A shown result changes only after the next submit
+
+**File:** `tests/form-layouts/horizontal-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Email with `first@example.com` and click "Sign in".
+    - expect: Result lines: "Email: first@example.com", "Password: (empty)", "Remember me: No"
+  2. Fill Email with `second@example.com` and click the checkbox "Remember me". Do not submit.
+    - expect: The result is the same as after step 1
+  3. Click "Sign in".
+    - expect: Result lines: "Email: second@example.com", "Password: (empty)", "Remember me: Yes"
+  4. Click "Sign in" again.
+    - expect: The lines are the same and the form still has exactly one result
+
+#### 6.6. Tab and Shift+Tab follow the visual order
+
+**File:** `tests/form-layouts/horizontal-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click Email, then press Tab until "Sign in" is focused.
+    - expect: Focus moves in this order, one control per press: Email, Password, toggle, checkbox "Remember me", "Sign in"
+  2. Press Tab once more.
+    - expect: Focus moves out of the form
+  3. Open a fresh page. Focus "Sign in" without clicking it (`locator.focus()`), then press Shift+Tab until Email is focused.
+    - expect: Focus moves in the reverse order, one control per press
+
+#### 6.7. The form can be filled and submitted with the keyboard only
+
+**File:** `tests/form-layouts/horizontal-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click Email, then type the values and press the keys: `test.user@example.com`, Tab, `Secret123!`, Tab, Tab, Space, Tab.
+    - expect: Focus is on "Sign in" and no result is shown
+  2. Press Enter.
+    - expect: Result lines: "Email: test.user@example.com", "Password: (hidden, 10 characters)", "Remember me: Yes"
+    - expect: Focus stays on "Sign in"
+
+#### 6.8. Clicking a visible label focuses its field
+
+**File:** `tests/form-layouts/horizontal-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click each label text (exact match) in turn: "Email", "Password".
+    - expect: After each click, the field with that label is focused
+
+#### 6.9. The checkbox is unchecked at the start and is switched by its label and by Space
+
+**File:** `tests/form-layouts/horizontal-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page.
+    - expect: The checkbox "Remember me" is unchecked
+  2. Click the label text "Remember me" twice.
+    - expect: The checkbox is checked after the first click and unchecked after the second
+  3. Focus the checkbox and press Space twice.
+    - expect: The checkbox is checked after the first press and unchecked after the second
+    - expect: No result is shown
+
+#### 6.10. A password is hidden at first and can be shown and hidden again
+
+**File:** `tests/form-layouts/horizontal-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Password with `Secret123!`.
+    - expect: The field has `type="password"` and the toggle has `aria-pressed="false"`
+  2. Click the toggle.
+    - expect: The field has `type="text"`, the toggle has `aria-pressed="true"`, the value is still `Secret123!`
+  3. Click the toggle again.
+    - expect: The field has `type="password"`, the toggle has `aria-pressed="false"`, the value is still `Secret123!`
+
+#### 6.11. The password toggle works from the keyboard and does not submit the form
+
+**File:** `tests/form-layouts/horizontal-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Click Password, type `Secret123!`, press Tab.
+    - expect: The toggle is focused
+  2. Press Space twice, then Enter twice.
+    - expect: Each press switches the field: `type` is "text", "password", "text", "password", and `aria-pressed` is "true", "false", "true", "false"
+    - expect: After each press the value is still `Secret123!`, focus is on the toggle and no result is shown
+
+#### 6.12. The result never contains the password itself (data-driven)
+
+**File:** `tests/form-layouts/horizontal-form.spec.ts`
+
+| Password when submitted | `type` after the submit |
+| --- | --- |
+| hidden | `password` |
+| shown with the toggle | `text` |
+
+**Steps:**
+  1. Open a fresh page. Fill Password with `Secret123!`. In the "shown" row click the toggle. Click "Sign in".
+    - expect: Result lines: "Email: (empty)", "Password: (hidden, 10 characters)", "Remember me: No"
+    - expect: The result does not contain `Secret123!`
+    - expect: Password has the `type` from the table
+  2. Only in the "shown" row: click the toggle again.
+    - expect: Password has `type="password"` and the result is unchanged
+
+#### 6.13. A one-character password is described in the singular
+
+**Known bug: BUG-01**
+
+**File:** `tests/form-layouts/horizontal-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Password with `a` and click "Sign in".
+    - expect: The password line is "Password: (hidden, 1 character)"
+
+#### 6.14. A password of spaces only is shown as empty
+
+**Known bug: BUG-02**
+
+**File:** `tests/form-layouts/horizontal-form.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Fill Password with three spaces and click "Sign in".
+    - expect: The password line is "Password: (empty)"
+
+### 7. Whole page
 
 **Seed:** `tests/seed.spec.ts`
 
 #### 7.1. The page shows six named forms and no result
 
-**File:** `tests/form-layouts/submitting.spec.ts`
+**File:** `tests/form-layouts/page.spec.ts`
 
 **Steps:**
   1. Open a fresh page.
@@ -247,97 +912,11 @@ Confirmed by the owner. Each bug has one scenario that expects the correct resul
     - expect: There are exactly six forms, in this order: "Inline form", "Using the Grid", "Form without labels", "Basic form", "Block form", "Horizontal form"
     - expect: No form shows a result
 
-#### 7.2. An empty form is submitted and only this form shows a result (data-driven)
+#### 7.2. Submitting a form does not change the other forms
 
-**File:** `tests/form-layouts/submitting.spec.ts`
+**File:** `tests/form-layouts/page.spec.ts`
 
-| Form | Button | Result lines (the form's default lines) |
-| --- | --- | --- |
-| Inline form | Submit | "Full name: (empty)", "Email: (empty)", "Remember me: No" |
-| Using the Grid | Sign in | "Email: (empty)", "Password: (empty)", "Delivery speed: Standard" |
-| Form without labels | Send | "Recipient: (empty)", "Subject: (empty)", "Message: (empty)" |
-| Basic form | Submit | "Email: (empty)", "Password: (empty)", "Subscribe to newsletter: No" |
-| Block form | Submit | "First name: (empty)", "Last name: (empty)", "Email: (empty)", "Website: (empty)" |
-| Horizontal form | Sign in | "Email: (empty)", "Password: (empty)", "Remember me: No" |
-
-**Steps:**
-  1. Open a fresh page. Click the form's button without filling anything.
-    - expect: The form shows the result lines from the table
-    - expect: The other five forms show no result
-    - expect: Focus stays on the button
-    - expect: No field has `aria-invalid="true"`
-
-#### 7.3. Malformed values are accepted (data-driven)
-
-**File:** `tests/form-layouts/submitting.spec.ts`
-
-| Form | Field | Value | Result line |
-| --- | --- | --- | --- |
-| Inline form | Email | `not-an-email` | "Email: not-an-email" |
-| Using the Grid | Email | `not-an-email` | "Email: not-an-email" |
-| Basic form | Email | `not-an-email` | "Email: not-an-email" |
-| Block form | Email | `not-an-email` | "Email: not-an-email" |
-| Horizontal form | Email | `not-an-email` | "Email: not-an-email" |
-| Block form | Website | `not a url` | "Website: not a url" |
-| Block form | Website | `example.com` | "Website: example.com" |
-
-**Steps:**
-  1. Open a fresh page. Fill the field with the value and click the form's submit button.
-    - expect: The result has the line from the table. Other lines: default
-    - expect: The field is not focused and does not have `aria-invalid="true"`
-
-#### 7.4. Enter submits only the form that has focus (data-driven)
-
-**File:** `tests/form-layouts/submitting.spec.ts`
-
-| Form | Control | Action before Enter | Result line |
-| --- | --- | --- | --- |
-| Inline form | Full name | fill `Test User` | "Full name: Test User" |
-| Inline form | checkbox "Remember me" | click | "Remember me: Yes" |
-| Using the Grid | Password | fill `Secret123!` | "Password: (hidden, 10 characters)" |
-| Using the Grid | radio "Express" | click | "Delivery speed: Express" |
-| Form without labels | Recipient | fill `Test Recipient` | "Recipient: Test Recipient" |
-| Basic form | Email | fill `test.user@example.com` | "Email: test.user@example.com" |
-| Block form | Website | fill `https://example.com` | "Website: https://example.com" |
-| Horizontal form | Email | fill `test.user@example.com` | "Email: test.user@example.com" |
-
-Message is a textarea, where Enter adds a line: see 3.2.
-
-**Steps:**
-  1. Open a fresh page. Do the action from the table on the control, then press Enter.
-    - expect: The form shows a result with the line from the table. Other lines: default
-    - expect: It is the only result on the page
-    - expect: Focus stays on the control; a clicked checkbox or radio stays checked
-    - expect: The URL is unchanged
-
-#### 7.5. A shown result changes only after the next submit (data-driven)
-
-**File:** `tests/form-layouts/submitting.spec.ts`
-
-| Form | Field | First value | Edit | Lines after the second submit |
-| --- | --- | --- | --- | --- |
-| Inline form | Full name | `First User` | `Second User`, click "Remember me" | "Full name: Second User", "Remember me: Yes" |
-| Using the Grid | Email | `first@example.com` | `second@example.com`, click "Express" | "Email: second@example.com", "Delivery speed: Express" |
-| Form without labels | Message | `First message` | `Second message` | "Message: Second message" |
-| Basic form | Email | `first@example.com` | `second@example.com`, click "Subscribe to newsletter" | "Email: second@example.com", "Subscribe to newsletter: Yes" |
-| Block form | Website | `https://first.example.com` | `https://second.example.com` | "Website: https://second.example.com" |
-| Horizontal form | Email | `first@example.com` | `second@example.com`, click "Remember me" | "Email: second@example.com", "Remember me: Yes" |
-
-**Steps:**
-  1. Open a fresh page. Fill the field with the first value and click the form's submit button.
-    - expect: The result shows the first value. Other lines: default
-  2. Make the edit from the table. Do not submit.
-    - expect: The result is the same as after step 1
-  3. Click the submit button.
-    - expect: The result has the lines from the last column. Other lines: default
-  4. Click the submit button again.
-    - expect: The lines are the same and the form still has exactly one result
-
-#### 7.6. Submitting a form does not change the other forms
-
-**File:** `tests/form-layouts/submitting.spec.ts`
-
-Prepared values, also used in 7.7:
+Prepared values, also used in 7.4:
 
 | Form | Value |
 | --- | --- |
@@ -359,185 +938,23 @@ Prepared values, also used in 7.7:
     - expect: The result of "Inline form" is unchanged and there are exactly two results on the page
     - expect: All fields in all six forms keep their values
 
-#### 7.7. Reload restores the starting state
+#### 7.3. Password visibility is separate for each form
 
-**File:** `tests/form-layouts/submitting.spec.ts`
-
-**Steps:**
-  1. Open a fresh page. Enter the prepared values from 7.6. Click "Submit" in "Inline form" and "Submit" in "Block form".
-    - expect: Two results are shown
-  2. Reload the page.
-    - expect: No result is shown
-    - expect: All text fields are empty and all checkboxes are unchecked
-    - expect: "Standard" is selected and "Express" is not
-
-### 8. Keyboard
-
-**Seed:** `tests/seed.spec.ts`
-
-#### 8.1. Tab and Shift+Tab follow the visual order (data-driven)
-
-**File:** `tests/form-layouts/keyboard.spec.ts`
-
-| Form | Order inside the form | Next Tab goes to |
-| --- | --- | --- |
-| Inline form | Full name, Email, checkbox "Remember me", "Submit" | Email of "Using the Grid" |
-| Using the Grid | Email, Password, toggle, radio "Standard", "Sign in" | Recipient of "Form without labels" |
-| Form without labels | Recipient, Subject, Message, "Send" | Email of "Basic form" |
-| Basic form | Email, Password, toggle, checkbox "Subscribe to newsletter", "Submit" | First name of "Block form" |
-| Block form | First name, Last name, Email, Website, "Submit" | Email of "Horizontal form" |
-| Horizontal form | Email, Password, toggle, checkbox "Remember me", "Sign in" | out of the form |
-
-The radio group is one tab stop.
-
-**Steps:**
-  1. Open a fresh page. Click the first field of the form, then press Tab until the submit button is focused.
-    - expect: Focus moves in the order from the table, one control per press
-  2. Press Tab once more.
-    - expect: Focus goes to the control in the last column
-  3. Open a fresh page. Focus the submit button without clicking it (`locator.focus()`), then press Shift+Tab until the first field is focused.
-    - expect: Focus moves in the reverse order, one control per press
-
-#### 8.2. A form can be filled and submitted with the keyboard only (data-driven)
-
-**File:** `tests/form-layouts/keyboard.spec.ts`
-
-| Form | Keyboard input, starting in the first field | Submit key | Result lines |
-| --- | --- | --- | --- |
-| Inline form | `Test User`, Tab, `test.user@example.com`, Tab, Space, Tab | Space | "Full name: Test User", "Email: test.user@example.com", "Remember me: Yes" |
-| Using the Grid | `test.user@example.com`, Tab, `Secret123!`, Tab, Tab, ArrowRight, Tab | Space | "Email: test.user@example.com", "Password: (hidden, 10 characters)", "Delivery speed: Express" |
-| Form without labels | `Test Recipient`, Tab, `Test Subject`, Tab, `Hello from a test.`, Tab | Enter | "Recipient: Test Recipient", "Subject: Test Subject", "Message: Hello from a test." |
-| Basic form | `test.user@example.com`, Tab, `Secret123!`, Tab, Tab, Space, Tab | Enter | "Email: test.user@example.com", "Password: (hidden, 10 characters)", "Subscribe to newsletter: Yes" |
-| Block form | `Test`, Tab, `User`, Tab, `test.user@example.com`, Tab, `https://example.com`, Tab | Space | "First name: Test", "Last name: User", "Email: test.user@example.com", "Website: https://example.com" |
-| Horizontal form | `test.user@example.com`, Tab, `Secret123!`, Tab, Tab, Space, Tab | Enter | "Email: test.user@example.com", "Password: (hidden, 10 characters)", "Remember me: Yes" |
-
-**Steps:**
-  1. Open a fresh page. Click the first field, then type the values and press the keys from the table.
-    - expect: Focus is on the submit button and no result is shown
-  2. Press the submit key.
-    - expect: The form shows the result lines from the table
-    - expect: Focus stays on the submit button
-
-### 9. Labels and checkboxes
-
-**Seed:** `tests/seed.spec.ts`
-
-#### 9.1. Clicking a visible label focuses its field (data-driven)
-
-**File:** `tests/form-layouts/labels-and-checkboxes.spec.ts`
-
-| Form | Labels |
-| --- | --- |
-| Using the Grid | "Email", "Password" |
-| Basic form | "Email", "Password" |
-| Block form | "First name", "Last name", "Email", "Website" |
-| Horizontal form | "Email", "Password" |
-
-**Steps:**
-  1. Open a fresh page. Click each label text (exact match) in turn.
-    - expect: After each click, the field with that label is focused
-
-#### 9.2. A checkbox is unchecked at the start and is switched by its label and by Space (data-driven)
-
-**File:** `tests/form-layouts/labels-and-checkboxes.spec.ts`
-
-| Form | Checkbox |
-| --- | --- |
-| Inline form | "Remember me" |
-| Basic form | "Subscribe to newsletter" |
-| Horizontal form | "Remember me" |
-
-**Steps:**
-  1. Open a fresh page.
-    - expect: The checkbox is unchecked
-  2. Click the label text twice.
-    - expect: The checkbox is checked after the first click and unchecked after the second
-  3. Focus the checkbox and press Space twice.
-    - expect: The checkbox is checked after the first press and unchecked after the second
-    - expect: No result is shown
-
-### 10. Passwords
-
-**Seed:** `tests/seed.spec.ts`
-
-#### 10.1. A password is hidden at first and can be shown and hidden again (data-driven)
-
-**File:** `tests/form-layouts/passwords.spec.ts`
-
-Forms: "Using the Grid", "Basic form", "Horizontal form".
-
-**Steps:**
-  1. Open a fresh page. Fill Password with `Secret123!`.
-    - expect: The field has `type="password"` and the toggle has `aria-pressed="false"`
-  2. Click the toggle.
-    - expect: The field has `type="text"`, the toggle has `aria-pressed="true"`, the value is still `Secret123!`
-  3. Click the toggle again.
-    - expect: The field has `type="password"`, the toggle has `aria-pressed="false"`, the value is still `Secret123!`
-
-#### 10.2. The password toggle works from the keyboard and does not submit the form (data-driven)
-
-**File:** `tests/form-layouts/passwords.spec.ts`
-
-Forms: "Using the Grid", "Basic form", "Horizontal form".
-
-**Steps:**
-  1. Open a fresh page. Click Password, type `Secret123!`, press Tab.
-    - expect: The toggle is focused
-  2. Press Space twice, then Enter twice.
-    - expect: Each press switches the field: `type` is "text", "password", "text", "password", and `aria-pressed` is "true", "false", "true", "false"
-    - expect: After each press the value is still `Secret123!`, focus is on the toggle and no result is shown
-
-#### 10.3. Password visibility is separate for each form and resets on reload
-
-**File:** `tests/form-layouts/passwords.spec.ts`
+**File:** `tests/form-layouts/page.spec.ts`
 
 **Steps:**
   1. Open a fresh page. Fill Password with `Secret123!` in "Using the Grid", "Basic form" and "Horizontal form". Click the toggle of "Basic form".
     - expect: Password of "Basic form" has `type="text"`; the other two have `type="password"`
+
+#### 7.4. Reload restores the starting state
+
+**File:** `tests/form-layouts/page.spec.ts`
+
+**Steps:**
+  1. Open a fresh page. Enter the prepared values from 7.2. In "Basic form" fill Password with `Secret123!` and click the toggle. Click "Submit" in "Inline form" and "Submit" in "Block form".
+    - expect: Two results are shown and Password of "Basic form" has `type="text"`
   2. Reload the page.
-    - expect: Password of "Basic form" is empty and has `type="password"`
-
-#### 10.4. The result never contains the password itself (data-driven)
-
-**File:** `tests/form-layouts/passwords.spec.ts`
-
-| Form | Password when submitted |
-| --- | --- |
-| Using the Grid | hidden |
-| Using the Grid | shown with the toggle |
-| Basic form | hidden |
-| Basic form | shown with the toggle |
-| Horizontal form | hidden |
-| Horizontal form | shown with the toggle |
-
-**Steps:**
-  1. Open a fresh page. Fill Password with `Secret123!`. For "shown" rows click the toggle. Click the form's submit button.
-    - expect: The result has the line "Password: (hidden, 10 characters)". Other lines: default
-    - expect: The result does not contain `Secret123!`
-    - expect: Password keeps its state: `type="password"` in "hidden" rows, `type="text"` in "shown" rows
-  2. Only in "shown" rows: click the toggle again.
-    - expect: Password has `type="password"` and the result is unchanged
-
-#### 10.5. A one-character password is described in the singular (data-driven)
-
-**Known bug: BUG-01**
-
-**File:** `tests/form-layouts/passwords.spec.ts`
-
-Forms: "Using the Grid", "Basic form", "Horizontal form".
-
-**Steps:**
-  1. Open a fresh page. Fill Password with `a` and click the form's submit button.
-    - expect: The password line is "Password: (hidden, 1 character)"
-
-#### 10.6. A password of spaces only is shown as empty (data-driven)
-
-**Known bug: BUG-02**
-
-**File:** `tests/form-layouts/passwords.spec.ts`
-
-Forms: "Using the Grid", "Basic form", "Horizontal form".
-
-**Steps:**
-  1. Open a fresh page. Fill Password with three spaces and click the form's submit button.
-    - expect: The password line is "Password: (empty)"
+    - expect: No result is shown
+    - expect: All text fields are empty and all checkboxes are unchecked
+    - expect: "Standard" is selected and "Express" is not
+    - expect: Password of "Basic form" has `type="password"`
