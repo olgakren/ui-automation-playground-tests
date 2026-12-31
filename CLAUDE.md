@@ -41,6 +41,7 @@ Playwright + TypeScript UI tests for https://olgakren.github.io/ui-automation-pl
 3. The generator uses the existing Page Objects and fixtures. If a locator or an action is missing, it reports that instead of writing a raw locator in the test.
 4. The healer runs only when the owner asks for it. It never changes an expected result, removes an assertion or adds `test.fixme()` without listing it, with the reason, in its report.
 5. When the site does not behave as the approved plan says, that may be a bug in the site. Report it, do not adjust the test to it.
+6. A site bug confirmed by the owner gets a BUG-NN number in the page's plan. Its test expects the correct behavior, uses `test.fail()` and has the annotation `{ type: 'issue', description: 'BUG-NN' }`. When the site is fixed, the test reports 'Expected to fail, but passed': then remove `test.fail()`.
 
 ## Workflow
 
