@@ -32,7 +32,7 @@ Playwright + TypeScript UI tests for https://olgakren.github.io/ui-automation-pl
 5. No `waitForTimeout` and no `networkidle`. Wait for something that happens on the page, or control time with `page.clock`.
 6. Tests are independent: they pass in any order and in parallel.
 7. Paths have no leading slash: `page.goto('forms/layouts')`. A leading slash drops `/ui-automation-playground/`.
-8. One test file per group of the test plan. A group is one form or component (`tests/<page>/<form>.spec.ts`) or the whole page (`tests/<page>/page.spec.ts`). Never split one group between files.
+8. One test file per form or component (`tests/<page>/<form>.spec.ts`), plus `page.spec.ts` for the whole page. Never split a form between files, whatever the length, and never mix forms in one file.
 9. Everything in the repository is in English.
 
 ## Test conventions
@@ -40,6 +40,7 @@ Playwright + TypeScript UI tests for https://olgakren.github.io/ui-automation-pl
 - A test file starts with `// spec: specs/<page>.md` and has one `test.describe` named after the plan's group. Test titles are the scenario titles without numbers.
 - Each form or component is tested separately, in its own file. Never loop over different forms. A table is allowed only for several values within one form, and creates one test per row. Only scenarios about the whole page, or about how forms affect each other, go to a separate page file.
 - `toHaveText` with a string normalizes whitespace. When spaces or line breaks matter, use a regular expression; for text as the user sees it, add `{ useInnerText: true }`.
+- To check where keyboard focus is, send keys with `page.keyboard`. Locator methods focus the control first and can hide a focus bug.
 - Comments only where the code does not explain itself. Do not repeat the plan's steps as comments.
 - Every new test is proved able to fail: change an expected value, see it fail on that assertion, restore it.
 

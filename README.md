@@ -25,4 +25,4 @@ npm test
 - `specs/`: test plans
 - `src/pages/`: Page Objects
 - `src/fixtures/`: Playwright fixtures
-- `tests/`: tests, one file per page
+- `tests/`: tests, one file per form or component, plus `page.spec.ts` for the whole page
