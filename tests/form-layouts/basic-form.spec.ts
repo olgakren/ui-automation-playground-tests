@@ -323,7 +323,7 @@ test.describe('Basic form', () => {
       await form.password.input.fill('a');
       await form.submit();
 
-      await expect(form.resultLines.nth(1)).toHaveText('Password: (hidden, 1 character)');
+      await expect(form.resultLine('Password')).toHaveText('Password: (hidden, 1 character)');
     },
   );
 
@@ -336,7 +336,7 @@ test.describe('Basic form', () => {
       await form.password.input.fill('   ');
       await form.submit();
 
-      await expect(form.resultLines.nth(1)).toHaveText('Password: (empty)');
+      await expect(form.resultLine('Password')).toHaveText('Password: (empty)');
     },
   );
 });

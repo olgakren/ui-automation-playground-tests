@@ -38,7 +38,7 @@ test.describe('Form without labels', () => {
     await form.submit();
 
     // How the two lines are separated is BUG-03, checked in a separate test below.
-    const messageLine = form.resultLines.nth(2);
+    const messageLine = form.resultLine('Message');
     await expect(messageLine).toContainText('Line one');
     await expect(messageLine).toContainText('Line two');
   });
@@ -51,10 +51,10 @@ test.describe('Form without labels', () => {
     await form.message.fill('  padded text  ');
     await form.submit();
 
-    await expect(form.resultLines.nth(0)).toHaveText('Recipient: (empty)');
-    await expect(form.resultLines.nth(1)).toHaveText('Subject: <b>Bold</b>');
+    await expect(form.resultLine('Recipient')).toHaveText('Recipient: (empty)');
+    await expect(form.resultLine('Subject')).toHaveText('Subject: <b>Bold</b>');
     // A string would normalize the spaces, a regular expression does not.
-    await expect(form.resultLines.nth(2)).toHaveText(/^Message: {3}padded text {2}$/);
+    await expect(form.resultLine('Message')).toHaveText(/^Message: {3}padded text {2}$/);
     await expect(form.recipient).toHaveValue('   ');
     await expect(form.subject).toHaveValue('<b>Bold</b>');
     await expect(form.message).toHaveValue('  padded text  ');
@@ -73,7 +73,7 @@ test.describe('Form without labels', () => {
       await form.submit();
 
       // The line break is in the DOM but not rendered, so a string or textContent would miss the bug.
-      await expect(form.resultLines.nth(2)).toHaveText(/^Message: Line one\n+Line two$/, {
+      await expect(form.resultLine('Message')).toHaveText(/^Message: Line one\n+Line two$/, {
         useInnerText: true,
       });
     },

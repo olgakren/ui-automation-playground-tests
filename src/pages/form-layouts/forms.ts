@@ -22,6 +22,11 @@ export abstract class LayoutForm {
     return this.root.getByText(text, { exact: true });
   }
 
+  /** The result line of one field, found by the field name at its start. */
+  resultLine(fieldName: string): Locator {
+    return this.resultLines.filter({ hasText: new RegExp(`^${fieldName}: `) });
+  }
+
   async submit(): Promise<void> {
     await this.submitButton.click();
   }

@@ -47,7 +47,7 @@ test.describe('Using the Grid', () => {
 
     await form.submit();
 
-    await expect(form.resultLines.nth(2)).toHaveText('Delivery speed: Standard');
+    await expect(form.resultLine('Delivery speed')).toHaveText('Delivery speed: Standard');
   });
 
   test('Arrow keys move the selection and skip Overnight', async ({ page, formLayoutsPage }) => {
@@ -414,7 +414,7 @@ test.describe('Using the Grid', () => {
       await form.password.input.fill('a');
       await form.submit();
 
-      await expect(form.resultLines.nth(1)).toHaveText('Password: (hidden, 1 character)');
+      await expect(form.resultLine('Password')).toHaveText('Password: (hidden, 1 character)');
     },
   );
 
@@ -427,7 +427,7 @@ test.describe('Using the Grid', () => {
       await form.password.input.fill('   ');
       await form.submit();
 
-      await expect(form.resultLines.nth(1)).toHaveText('Password: (empty)');
+      await expect(form.resultLine('Password')).toHaveText('Password: (empty)');
     },
   );
 });

@@ -909,7 +909,7 @@ Confirmed by the owner. Each bug has one scenario in every form where it occurs.
 **Steps:**
   1. Open a fresh page.
     - expect: The page heading "Form Layouts" is visible (`formLayoutsPage.heading`)
-    - expect: There are exactly six forms, in this order: "Inline form", "Using the Grid", "Form without labels", "Basic form", "Block form", "Horizontal form"
+    - expect: There are exactly six forms: "Inline form", "Using the Grid", "Form without labels", "Basic form", "Block form", "Horizontal form". Their order is not checked here: the Tab scenarios of each form cover it (1.7, 2.9, 3.8, 4.7, 5.6)
     - expect: No form shows a result
 
 #### 7.2. Submitting a form does not change the other forms

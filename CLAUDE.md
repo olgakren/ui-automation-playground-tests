@@ -28,7 +28,7 @@ Playwright + TypeScript UI tests for https://olgakren.github.io/ui-automation-pl
 1. A Page Object has `readonly` locators, an `open()` method and user actions. It has no `expect`: assertions belong in tests.
 2. Each page has a fixture that creates its Page Object and opens the page. A test that must prepare something before the page opens (clock, localStorage, URL) uses a fixture without navigation and calls `open()` itself.
 3. Tests import `test` and `expect` only from `src/fixtures`.
-4. Locate by role, label, placeholder or visible text. CSS or XPath only when nothing else works, with a comment that says why.
+4. Locate by role, label, placeholder or visible text. CSS or XPath only when nothing else works, with a comment that says why. Never pick an element by position (nth, first, last): identify it by its name or text.
 5. No `waitForTimeout` and no `networkidle`. Wait for something that happens on the page, or control time with `page.clock`.
 6. Tests are independent: they pass in any order and in parallel.
 7. Paths have no leading slash: `page.goto('forms/layouts')`. A leading slash drops `/ui-automation-playground/`.
