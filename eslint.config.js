@@ -3,7 +3,7 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['node_modules', 'playwright-report', 'test-results']),
+  globalIgnores(['node_modules', 'playwright-report', 'test-results', '.playwright-mcp']),
   {
     files: ['**/*.ts'],
     extends: [tseslint.configs.recommendedTypeChecked],
@@ -18,6 +18,7 @@ export default defineConfig(
       'playwright/no-networkidle': 'error',
       'playwright/no-skipped-test': 'error',
       'playwright/expect-expect': 'error',
+      'playwright/no-nth-methods': 'error',
     },
   },
   {
