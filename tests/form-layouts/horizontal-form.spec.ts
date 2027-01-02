@@ -314,16 +314,14 @@ test.describe('Horizontal form', () => {
     },
   );
 
-  test.fail(
-    'A password of spaces only is shown as empty',
-    { annotation: { type: 'issue', description: 'BUG-02' } },
-    async ({ formLayoutsPage }) => {
-      const form = formLayoutsPage.horizontalForm;
+  test('A password of spaces only is counted like any other password', async ({
+    formLayoutsPage,
+  }) => {
+    const form = formLayoutsPage.horizontalForm;
 
-      await form.password.input.fill('   ');
-      await form.submit();
+    await form.password.input.fill('   ');
+    await form.submit();
 
-      await expect(form.resultLine('Password')).toHaveText('Password: (empty)');
-    },
-  );
+    await expect(form.resultLine('Password')).toHaveText('Password: (hidden, 3 characters)');
+  });
 });

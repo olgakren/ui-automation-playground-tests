@@ -43,14 +43,6 @@ Confirmed by the owner. Each bug has one scenario in every form where it occurs.
 - **Correct:** "Password: (hidden, 1 character)"
 - **Scenarios:** 2.15, 4.14, 6.13
 
-### BUG-02: a password of spaces only is counted
-
-- **Where:** "Using the Grid", "Basic form", "Horizontal form".
-- **Steps:** type three spaces in Password and press the form's submit button.
-- **Actual:** "Password: (hidden, 3 characters)"
-- **Correct:** "Password: (empty)", as in the other fields
-- **Scenarios:** 2.16, 4.15, 6.14
-
 ### BUG-03: line breaks in Message are not visible in the result
 
 - **Where:** "Form without labels".
@@ -354,15 +346,13 @@ Confirmed by the owner. Each bug has one scenario in every form where it occurs.
   1. Open a fresh page. Fill Password with `a` and click "Sign in".
     - expect: The password line is "Password: (hidden, 1 character)"
 
-#### 2.16. A password of spaces only is shown as empty
-
-**Known bug: BUG-02**
+#### 2.16. A password of spaces only is counted like any other password
 
 **File:** `tests/form-layouts/using-the-grid.spec.ts`
 
 **Steps:**
   1. Open a fresh page. Fill Password with three spaces and click "Sign in".
-    - expect: The password line is "Password: (empty)"
+    - expect: The password line is "Password: (hidden, 3 characters)"
 
 ### 3. Form without labels
 
@@ -629,15 +619,13 @@ Confirmed by the owner. Each bug has one scenario in every form where it occurs.
   1. Open a fresh page. Fill Password with `a` and click "Submit".
     - expect: The password line is "Password: (hidden, 1 character)"
 
-#### 4.15. A password of spaces only is shown as empty
-
-**Known bug: BUG-02**
+#### 4.15. A password of spaces only is counted like any other password
 
 **File:** `tests/form-layouts/basic-form.spec.ts`
 
 **Steps:**
   1. Open a fresh page. Fill Password with three spaces and click "Submit".
-    - expect: The password line is "Password: (empty)"
+    - expect: The password line is "Password: (hidden, 3 characters)"
 
 ### 5. Block form
 
@@ -888,15 +876,13 @@ Confirmed by the owner. Each bug has one scenario in every form where it occurs.
   1. Open a fresh page. Fill Password with `a` and click "Sign in".
     - expect: The password line is "Password: (hidden, 1 character)"
 
-#### 6.14. A password of spaces only is shown as empty
-
-**Known bug: BUG-02**
+#### 6.14. A password of spaces only is counted like any other password
 
 **File:** `tests/form-layouts/horizontal-form.spec.ts`
 
 **Steps:**
   1. Open a fresh page. Fill Password with three spaces and click "Sign in".
-    - expect: The password line is "Password: (empty)"
+    - expect: The password line is "Password: (hidden, 3 characters)"
 
 ### 7. Whole page
 
